@@ -6,17 +6,23 @@ Main grammar checking pipeline used by the Flask app and by evaluate.py
 Three configurations (used for the comparison in Task 4):
     "rule"   : only the spaCy rule based checker
     "t5"     : pretrained T5 output used directly (basic model correction)
-    "hybrid" : T5 + over-correction gate + rule based fallback   (default)
+    "hybrid" : T5 + over-correction gate + rule based checker   (default)
 
-Over-correction gate (hybrid mode) - a T5 edit is accepted only if
-    (a) the model is clearly more confident in the corrected sentence than in
-        the original one:  logP(corrected) - logP(original) >= MARGIN
-    (b) the correction is not too different from the input
-        (word level similarity >= MIN_SIMILARITY) so the meaning is preserved
-If the model edit is rejected, the rule based correction is used instead
-(which is the original sentence when no rule fires).
+Over-correction gate (hybrid mode)
+    The T5 output is split into individual edits with ERRANT. Every edit is
+    scored separately:
+        delta = log P(original with only this edit | original)
+              - log P(original                     | original)
+    i.e. how much more likely the model finds the sentence after this one edit
+    than the unchanged sentence. An edit is kept only if delta >= MARGIN.
+    Additionally, if the T5 output is very different from the input
+    (word similarity < MIN_SIMILARITY) all model edits are rejected, because a
+    large rewrite usually changes the meaning.
+    Finally the rule based checker is run on the result to catch errors the
+    model missed (e.g. "an university", "have seen ... yesterday").
 """
 
+import re
 import time
 from difflib import SequenceMatcher
 
@@ -28,25 +34,41 @@ from .rules import RuleChecker
 from .classifier import ErrorClassifier
 
 MODES = ("hybrid", "t5", "rule")
-MARGIN = 0.10           # chosen with the sweep in evaluate.py
-MIN_SIMILARITY = 0.60
+MARGIN = 1.0            # chosen with the sweep on the CoNLL dev split (evaluate.py)
+MIN_SIMILARITY = 0.5
 
 
 def word_similarity(a, b):
     return SequenceMatcher(None, a.lower().split(), b.lower().split()).ratio()
 
 
-def decide(src, t5_out, delta, rule_out, rule_on_t5, margin=MARGIN, min_sim=MIN_SIMILARITY):
+def apply_edits(tokens, edits):
     """
-    Final decision of the hybrid system for one sentence.
-    Returns (final_sentence, source_of_correction)
+    tokens : list of (text, trailing_whitespace) of the original sentence
+    edits  : list of (o_start, o_end, correction_string)
+    Returns the corrected sentence as a string.
     """
-    model_changed = not same_sentence(src, t5_out)
-    if model_changed and delta >= margin and word_similarity(src, t5_out) >= min_sim:
-        # rules can still fix something the model missed
-        if not same_sentence(t5_out, rule_on_t5):
-            return rule_on_t5, "model+rule"
-        return t5_out, "model"
+    toks = [list(t) for t in tokens]
+    for start, end, cor in sorted(edits, key=lambda e: (e[0], e[1]), reverse=True):
+        if start == end:                                   # insertion
+            ws = " "
+            new = [[cor, ws]] if cor else []
+        else:
+            ws = toks[end - 1][1]
+            new = [[cor, ws]] if cor else []
+        toks[start:end] = new
+    text = "".join(t + w for t, w in toks)
+    text = re.sub(r"\s+([.,!?;:%])", r"\1", text)          # no space before punctuation
+    text = re.sub(r"\s+", " ", text).strip()
+    return text[:1].upper() + text[1:]
+
+
+def decide(src, gated, rule_out, rule_on_gated):
+    """Final hybrid output for one sentence -> (sentence, source)."""
+    if not same_sentence(src, gated):
+        if not same_sentence(gated, rule_on_gated):
+            return rule_on_gated, "model+rule"
+        return gated, "model"
     if not same_sentence(src, rule_out):
         return rule_out, "rule"
     return src, "none"
@@ -69,8 +91,53 @@ class GrammarChecker:
         return self.t5.gpu_name() if self.t5 else "CPU (rules only)"
 
     # ------------------------------------------------------------------
+    def score_model_edits(self, sentences, t5_outputs):
+        """
+        For every sentence: split the T5 output into ERRANT edits and score
+        each edit on its own. Returns a list of dicts:
+            {"tokens": [(text, ws)], "edits": [(start, end, cor, delta)], "similarity": x}
+        """
+        info, pairs_src, pairs_tgt = [], [], []
+        for src, out in zip(sentences, t5_outputs):
+            orig = self.annotator.parse(src)
+            tokens = [(t.text, t.whitespace_) for t in orig]
+            edits = []
+            if not same_sentence(src, out):
+                cor = self.annotator.parse(out)
+                edits = [(e.o_start, e.o_end, e.c_str) for e in self.annotator.annotate(orig, cor)]
+            info.append({"tokens": tokens, "edits": edits,
+                         "similarity": word_similarity(src, out)})
+            if edits:
+                pairs_src.append(src)                     # reference: copy the sentence
+                pairs_tgt.append(src)
+                for e in edits:
+                    pairs_src.append(src)
+                    pairs_tgt.append(apply_edits(tokens, [e]))
+
+        scores = self.t5.log_prob(pairs_src, pairs_tgt) if pairs_src else []
+        k = 0
+        for item in info:
+            if not item["edits"]:
+                continue
+            base = scores[k]
+            k += 1
+            scored = []
+            for e in item["edits"]:
+                scored.append((*e, round(scores[k] - base, 4)))
+                k += 1
+            item["edits"] = scored
+        return info
+
+    @staticmethod
+    def gated_sentence(src, item, margin=MARGIN, min_sim=MIN_SIMILARITY):
+        """Apply only the model edits that pass the gate."""
+        if item["similarity"] < min_sim:
+            return src
+        keep = [(s, e, c) for s, e, c, d in item["edits"] if d >= margin]
+        return apply_edits(item["tokens"], keep) if keep else src
+
     def correct_sentences(self, sentences, mode="hybrid"):
-        """Returns list of (corrected, source, confidence_delta)."""
+        """Returns list of (corrected, source, edit_scores)."""
         rule_out = [self.rules.correct(s)[0] for s in sentences]
         if mode == "rule" or self.t5 is None:
             return [(r, "rule" if not same_sentence(s, r) else "none", None)
@@ -81,15 +148,12 @@ class GrammarChecker:
             return [(t, "model" if not same_sentence(s, t) else "none", None)
                     for s, t in zip(sentences, t5_out)]
 
-        # hybrid: score original vs corrected with the same model
-        lp_corr = self.t5.avg_log_prob(sentences, t5_out)
-        lp_orig = self.t5.avg_log_prob(sentences, sentences)
         results = []
-        for s, t, r, a, b in zip(sentences, t5_out, rule_out, lp_corr, lp_orig):
-            delta = a - b
-            rule_on_t5 = self.rules.correct(t)[0] if not same_sentence(s, t) else t
-            final, source = decide(s, t, delta, r, rule_on_t5)
-            results.append((final, source, round(delta, 4)))
+        for s, r, item in zip(sentences, rule_out, self.score_model_edits(sentences, t5_out)):
+            gated = self.gated_sentence(s, item)
+            rule_on_gated = self.rules.correct(gated)[0] if gated != s else gated
+            final, source = decide(s, gated, r, rule_on_gated)
+            results.append((final, source, [list(e) for e in item["edits"]]))
         return results
 
     # ------------------------------------------------------------------
@@ -107,7 +171,7 @@ class GrammarChecker:
         corrected = self.correct_sentences(sentences, mode)
 
         results = []
-        for src, (cor, source, delta) in zip(sentences, corrected):
+        for src, (cor, source, edit_scores) in zip(sentences, corrected):
             errors = self.classifier.classify(src, cor) if source != "none" else []
             if not errors:
                 cor, source = src, "none"
@@ -119,7 +183,7 @@ class GrammarChecker:
                 "error_category": ", ".join(categories) if categories else "No error",
                 "errors": errors,
                 "source": source,
-                "confidence_delta": delta,
+                "model_edit_scores": edit_scores,    # [start, end, correction, delta] per T5 edit
             })
 
         n_err = sum(r["has_error"] for r in results)

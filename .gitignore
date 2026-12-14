@@ -5,3 +5,4 @@ venv/
 .ipynb_checkpoints/
 data/conll14st-test-data/
 data/conll14st-test-data.tar.gz
+results/t5_generation_cache.json

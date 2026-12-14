@@ -48,11 +48,14 @@ class T5Corrector:
         return [o.strip() for o in outputs]
 
     @torch.no_grad()
-    def avg_log_prob(self, sources, targets, batch_size=16, max_len=128):
+    def log_prob(self, sources, targets, batch_size=16, max_len=128):
         """
-        Average log-probability per token of `target` given `source`.
-        Used to compare how much the model prefers the corrected sentence
-        over simply copying the original one (confidence of the edit).
+        Total log-probability log P(target | source) under the model.
+        Used by the over-correction gate: we compare the original sentence
+        with the original sentence + one edit, and keep the edit only if the
+        model clearly prefers it.
+        (Total instead of per-token average: one wrong word in a long sentence
+        would almost disappear in an average.)
         """
         scores = []
         for i in range(0, len(sources), batch_size):
@@ -68,6 +71,5 @@ class T5Corrector:
             log_probs = torch.log_softmax(logits, dim=-1)
             mask = labels != -100
             token_lp = log_probs.gather(-1, labels.clamp(min=0).unsqueeze(-1)).squeeze(-1)
-            seq_lp = (token_lp * mask).sum(1) / mask.sum(1)
-            scores.extend(seq_lp.tolist())
+            scores.extend((token_lp * mask).sum(1).tolist())
         return scores

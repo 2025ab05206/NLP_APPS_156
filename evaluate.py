@@ -39,7 +39,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from gec_engine import GrammarChecker
-from gec_engine.checker import decide, MARGIN, MIN_SIMILARITY, word_similarity
+from gec_engine.checker import decide, MARGIN, MIN_SIMILARITY
 from gec_engine.preprocess import same_sentence
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -105,26 +105,56 @@ class EditScorer:
 
 
 # ====================================================================== running systems
+SWEEP_MARGINS = [-1000, 0, 0.5, 1, 2, 3, 4, 6]      # -1000 = gate switched off
+
+
+def fmt_edits(item):
+    """'a->b (1.23); ...' for the prediction csv files."""
+    out = []
+    for s, e, c, d in item["edits"]:
+        o = " ".join(t for t, _ in item["tokens"][s:e])
+        out.append(f"{o or '_'}->{c or '_'} ({d})")
+    return "; ".join(out)
+
+
+GEN_CACHE = os.path.join(RESULTS, "t5_generation_cache.json")
+
+
+def t5_generate_cached(checker, sentences):
+    """Beam search is the slowest step, so generated outputs are stored on disk
+    and re-used when evaluate.py is run again (e.g. after changing the gate)."""
+    cache = {}
+    if os.path.exists(GEN_CACHE):
+        with open(GEN_CACHE, encoding="utf-8") as f:
+            cache = json.load(f)
+    todo = [s for s in dict.fromkeys(sentences) if s not in cache]
+    if todo:
+        print(f"  generating {len(todo)} sentences with T5 ...")
+        for s, o in zip(todo, checker.t5.correct(todo)):
+            cache[s] = o
+        with open(GEN_CACHE, "w", encoding="utf-8") as f:
+            json.dump(cache, f)
+    return [cache[s] for s in sentences]
+
+
 def run_all_configs(checker, sentences, margin=MARGIN):
     """Run model + rules once and derive the 4 configurations from the cached outputs."""
     rule_out = [checker.rules.correct(s)[0] for s in sentences]
-    t5_out = checker.t5.correct(sentences)
-    lp_c = checker.t5.avg_log_prob(sentences, t5_out)
-    lp_o = checker.t5.avg_log_prob(sentences, sentences)
-    deltas = [a - b for a, b in zip(lp_c, lp_o)]
-    rule_on_t5 = [checker.rules.correct(t)[0] if not same_sentence(s, t) else t
-                  for s, t in zip(sentences, t5_out)]
-    cache = dict(src=sentences, rule=rule_out, t5=t5_out, delta=deltas, rule_on_t5=rule_on_t5)
-    return cache, outputs_for_margin(cache, margin)
+    t5_out = t5_generate_cached(checker, sentences)
+    scored = checker.score_model_edits(sentences, t5_out)
+    cache = dict(src=sentences, rule=rule_out, t5=t5_out, scored=scored, rule_memo={})
+    return cache, outputs_for_margin(checker, cache, margin)
 
 
-def outputs_for_margin(cache, margin):
+def outputs_for_margin(checker, cache, margin):
     out = {"Rule-based": cache["rule"], "T5 basic": cache["t5"], "T5 + gate": [], "Hybrid": []}
-    for s, t, d, r, rt in zip(cache["src"], cache["t5"], cache["delta"], cache["rule"],
-                              cache["rule_on_t5"]):
-        accept = d >= margin and word_similarity(s, t) >= MIN_SIMILARITY
-        out["T5 + gate"].append(t if accept else s)
-        out["Hybrid"].append(decide(s, t, d, r, rt, margin=margin)[0])
+    memo = cache["rule_memo"]
+    for s, r, item in zip(cache["src"], cache["rule"], cache["scored"]):
+        gated = checker.gated_sentence(s, item, margin=margin)
+        if gated not in memo:
+            memo[gated] = checker.rules.correct(gated)[0]
+        out["T5 + gate"].append(gated)
+        out["Hybrid"].append(decide(s, gated, r, memo[gated] if gated != s else gated)[0])
     return out
 
 
@@ -166,7 +196,7 @@ def evaluate_test_set(checker, scorer):
     for cfg in CONFIGS:
         pred[cfg] = outputs[cfg]
     pred["t5_raw"] = cache["t5"]
-    pred["confidence_delta"] = [round(d, 4) for d in cache["delta"]]
+    pred["model_edits(delta)"] = [fmt_edits(x) for x in cache["scored"]]
     pred["hybrid_correct"] = [same_sentence(h, r) for h, r in zip(outputs["Hybrid"], ref)]
     return pd.DataFrame(rows), pd.DataFrame(per_cat), pred, elapsed
 
@@ -230,12 +260,12 @@ def conll_metrics(scorer, data, outputs):
     return pd.DataFrame(rows), pd.DataFrame(cats)
 
 
-def margin_sweep(scorer, data, cache, margins):
+def margin_sweep(checker, scorer, data, cache, margins):
     rows = []
     src = [d["source"] for d in data]
     clean = [all(len(e) == 0 for e in d["edits"].values()) for d in data]
     for m in margins:
-        out = outputs_for_margin(cache, m)
+        out = outputs_for_margin(checker, cache, m)
         for cfg in ("T5 + gate", "Hybrid"):
             tp, fp, fn, _, _ = score_conll(scorer, data, out[cfg])
             p, r, f = f_beta(tp, fp, fn)
@@ -279,14 +309,14 @@ def plot_comparison(test_df, conll_df, path):
 
 
 def plot_sweep(sweep, path):
-    d = sweep[sweep.config == "Hybrid"]
+    d = sweep[(sweep.config == "Hybrid") & (sweep.margin > -1000)]
     fig, axes = plt.subplots(1, 2, figsize=(10, 3.6))
     axes[0].plot(d.margin, d["F0.5"], marker="o", color=COLORS[0], lw=2)
-    axes[0].set_title("Hybrid F0.5 vs gate margin", fontsize=10)
+    axes[0].set_title("Hybrid F0.5 vs gate margin (dev)", fontsize=10)
     axes[1].plot(d.margin, d.overcorrection_rate, marker="o", color=COLORS[1], lw=2)
-    axes[1].set_title("Over-correction rate vs gate margin", fontsize=10)
+    axes[1].set_title("Over-correction rate vs gate margin (dev)", fontsize=10)
     for ax in axes:
-        ax.set_xlabel("margin  (logP corrected - logP original)")
+        ax.set_xlabel("margin  (logP with edit - logP original)")
         ax.grid(color="#e5e5e5")
         for s in ("top", "right"):
             ax.spines[s].set_visible(False)
@@ -313,7 +343,7 @@ def main():
 
     t0 = time.time()
     dev_cache, _ = run_all_configs(checker, [d["source"] for d in dev])
-    sweep = margin_sweep(scorer, dev, dev_cache, [-1.0, 0.0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.5])
+    sweep = margin_sweep(checker, scorer, dev, dev_cache, SWEEP_MARGINS)
     sweep.round(4).to_csv(os.path.join(RESULTS, "margin_sweep_dev.csv"), index=False)
     print("\nmargin sweep (dev):\n", sweep.round(3).to_string(index=False))
     plot_sweep(sweep, os.path.join(RESULTS, "margin_sweep.png"))
@@ -327,7 +357,7 @@ def main():
     pd.DataFrame({"id": [d["id"] for d in test], "source": test_cache["src"],
                   "reference_0": [d["references"]["0"] for d in test],
                   **{c: test_out[c] for c in CONFIGS},
-                  "confidence_delta": [round(x, 4) for x in test_cache["delta"]]}
+                  "model_edits(delta)": [fmt_edits(x) for x in test_cache["scored"]]}
                  ).to_csv(os.path.join(RESULTS, "conll_predictions.csv"), index=False)
 
     # ---------------- hand written test sentences
@@ -350,7 +380,7 @@ def main():
             kind = "Wrong / incomplete correction"
         fails.append({"id": r["id"], "type": kind, "input": r["sentence"],
                       "expected": r["reference"], "system_output": h,
-                      "t5_raw": r["t5_raw"], "confidence_delta": r["confidence_delta"]})
+                      "t5_raw": r["t5_raw"], "model_edits(delta)": r["model_edits(delta)"]})
     pd.DataFrame(fails).to_csv(os.path.join(RESULTS, "failure_cases.csv"), index=False)
 
     plot_comparison(test_df, conll_df, os.path.join(RESULTS, "comparison.png"))

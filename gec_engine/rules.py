@@ -106,9 +106,16 @@ def pluralise(noun):
     return noun + "s"
 
 
+# nouns that are used with both singular and plural verbs -> rule does not touch them
+EITHER_NUMBER = {"data", "media", "staff", "team", "family", "committee", "government",
+                 "audience", "crew", "jury", "public", "class", "majority", "series", "species"}
+
+
 def subject_number(subj):
     """'sg', 'pl', 'I' or None for the nsubj token."""
     w = subj.lower_
+    if w in EITHER_NUMBER:
+        return None
     if w == "i":
         return "I"
     if any(c.dep_ == "conj" for c in subj.children):      # "Ram and Sita"
@@ -177,6 +184,9 @@ class RuleChecker:
                 continue
             word = finite.lower_
             new = None
+            # subjunctive "If I were you", "I wish he were here" is correct
+            if word == "were" and any(t.lower_ in ("if", "wish", "though") for t in doc[:tok.i]):
+                continue
 
             if finite.lemma_ == "be":
                 if word in ("is", "are", "am", "'s", "'re", "'m"):
