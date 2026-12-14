@@ -15,8 +15,9 @@ on two datasets:
                                  gate margin, and test (remaining 912 sent.) for reporting
 
 Metrics
-    - edit level Precision, Recall, F0.5 (ERRANT style: an edit is correct when
-      start, end and correction string all match a gold edit)
+    - edit level Precision, Recall, F0.5 (ERRANT style: gold and system edits are
+      both extracted with ERRANT; an edit is correct when start, end and
+      correction string all match a gold edit)
     - GLEU (Napoles et al. 2015, single reference version)
     - exact match accuracy (sentence equals the reference)
     - over-correction rate (correct sentences that the system changed)
@@ -41,18 +42,13 @@ import matplotlib.pyplot as plt
 from gec_engine import GrammarChecker
 from gec_engine.checker import decide, MARGIN, MIN_SIMILARITY
 from gec_engine.preprocess import same_sentence
+from gec_engine.classifier import map_errant_type, MAIN_CATEGORIES
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 RESULTS = os.path.join(BASE, "results")
 CONFIGS = ["Rule-based", "T5 basic", "T5 + gate", "Hybrid"]
 DEV_SIZE = 400
 
-NUCLE_TO_CATEGORY = {
-    "SVA": "Subject-verb agreement", "Vt": "Verb tense and aspect",
-    "ArtOrDet": "Article / determiner", "Prep": "Preposition",
-    "Pref": "Pronoun", "Pform": "Pronoun", "WOinc": "Word order", "WOadv": "Word order",
-    "Nn": "Singular / plural noun",
-}
 
 
 # ====================================================================== metrics
@@ -92,16 +88,28 @@ def gleu(sources, hyps, refs, max_n=4):
 
 
 class EditScorer:
-    """Extracts edits with ERRANT and compares them with gold edits."""
+    """
+    Extracts edits with ERRANT and compares them with gold edits.
+    Gold edits are also extracted with ERRANT (source -> reference), so gold and
+    system edits use exactly the same tokenisation. (Comparing system edits with the
+    original M2 token offsets gives false positives in every sentence, because spaCy
+    and the CoNLL tokeniser split words like "e-mail" or "can't" differently.)
+    """
 
     def __init__(self, annotator):
         self.ann = annotator
+        self.memo = {}
 
-    def edits(self, src, cor, tokenised_src=False):
-        orig = self.ann.parse(src, tokenise=not tokenised_src)
-        hyp = self.ann.parse(cor)
-        return {(e.o_start, e.o_end, e.c_str): e.type
-                for e in self.ann.annotate(orig, hyp) if e.type != "UNK"}
+    def edits(self, src, cor):
+        if same_sentence(src, cor):
+            return {}
+        key = (src, cor)
+        if key not in self.memo:
+            orig = self.ann.parse(src)
+            hyp = self.ann.parse(cor)
+            self.memo[key] = {(e.o_start, e.o_end, e.c_str): e.type
+                              for e in self.ann.annotate(orig, hyp) if e.type != "UNK"}
+        return self.memo[key]
 
 
 # ====================================================================== running systems
@@ -212,15 +220,16 @@ def load_conll(n=None):
 
 
 def score_conll(scorer, data, hyps):
-    """Edit level P/R/F0.5 against the annotator that gives the best F0.5 per sentence
-    (same idea as the official M2 / ERRANT scorer with multiple references)."""
+    """Edit level P/R/F0.5. With two annotators, for every sentence the annotator that
+    gives the best F0.5 is used (same idea as the official M2 / ERRANT scorer)."""
     TP = FP = FN = 0
     cat_tp, cat_total = Counter(), Counter()
     for d, h in zip(data, hyps):
-        hyp_edits = scorer.edits(" ".join(d["tokens"]), h, tokenised_src=True)
+        src = d["source"]
+        hyp_edits = scorer.edits(src, h)
         best = None
-        for ann, gold_list in d["edits"].items():
-            gold = {(s, e, c): t for s, e, t, c in gold_list}
+        for ann, ref in d["references"].items():
+            gold = scorer.edits(src, ref)
             tp = len(set(hyp_edits) & set(gold))
             fp, fn = len(hyp_edits) - tp, len(gold) - tp
             key = (f_beta(TP + tp, FP + fp, FN + fn)[2], tp, -fp, -fn)
@@ -229,8 +238,8 @@ def score_conll(scorer, data, hyps):
         _, tp, fp, fn, gold = best
         TP, FP, FN = TP + tp, FP + fp, FN + fn
         for edit, t in gold.items():
-            cat = NUCLE_TO_CATEGORY.get(t)
-            if cat:
+            cat = map_errant_type(t)
+            if cat in MAIN_CATEGORIES:
                 cat_total[cat] += 1
                 cat_tp[cat] += int(edit in hyp_edits)
     return TP, FP, FN, cat_tp, cat_total
