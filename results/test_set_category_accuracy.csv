@@ -1,0 +1,29 @@
+config,category,sentences,fully_corrected,accuracy
+Rule-based,Subject-verb agreement,9,9,1.0
+Rule-based,Preposition,5,3,0.6
+Rule-based,Verb tense and aspect,5,1,0.2
+Rule-based,Singular / plural noun,5,5,1.0
+Rule-based,Article / determiner,4,3,0.75
+Rule-based,Pronoun,3,1,0.3333
+Rule-based,Word order,3,0,0.0
+T5 basic,Subject-verb agreement,9,9,1.0
+T5 basic,Preposition,5,4,0.8
+T5 basic,Verb tense and aspect,5,2,0.4
+T5 basic,Singular / plural noun,5,5,1.0
+T5 basic,Article / determiner,4,3,0.75
+T5 basic,Pronoun,3,1,0.3333
+T5 basic,Word order,3,0,0.0
+T5 + gate,Subject-verb agreement,9,8,0.8889
+T5 + gate,Preposition,5,3,0.6
+T5 + gate,Verb tense and aspect,5,2,0.4
+T5 + gate,Singular / plural noun,5,4,0.8
+T5 + gate,Article / determiner,4,2,0.5
+T5 + gate,Pronoun,3,1,0.3333
+T5 + gate,Word order,3,0,0.0
+Hybrid,Subject-verb agreement,9,9,1.0
+Hybrid,Preposition,5,3,0.6
+Hybrid,Verb tense and aspect,5,3,0.6
+Hybrid,Singular / plural noun,5,5,1.0
+Hybrid,Article / determiner,4,4,1.0
+Hybrid,Pronoun,3,1,0.3333
+Hybrid,Word order,3,0,0.0
