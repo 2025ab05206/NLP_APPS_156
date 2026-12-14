@@ -4,6 +4,15 @@ Flask backend + HTML/CSS/JavaScript frontend + hybrid NLP engine
 (pretrained T5 grammar model + spaCy rule based checker + over-correction gate,
 ERRANT for error classification).
 
+## Team and contributions
+
+| Member | Student ID | Module owned | Report sections | Screenshots | Contribution |
+|---|---|---|---|---|---|
+| ASWATHY H | 2025AB05203 | Dataset and preprocessing (`data/prepare_dataset.py`, `gec_engine/preprocess.py`) | Section 2 (Task 1) | 03, 06 | 25% |
+| SANGANAMONI DINESH | 2025AA05767 | Evaluation (`evaluate.py`, `data/test_sentences.csv`), lab evaluation runs | Sections 8, 9; Q5 (Task 4) | 05, 09 | 25% |
+| SRINEVEDA R S | 2025AB05206 | Flask API and frontend (`app.py`, `templates/`, `static/`) | Sections 5, 6, 7; Q1, Q2 (Task 3) | 01, 07, 08 | 25% |
+| SANJEEVI MURALI | 2025AB05075 | NLP engine (`t5_model.py`, `rules.py`, `classifier.py`, `checker.py`) | Sections 3, 4; Q3, Q4 (Task 2) | 02, 04 | 25% |
+
 ## Folder structure
 
 ```
@@ -24,7 +33,8 @@ GEC_App/
 ├── data/
 │   ├── prepare_dataset.py    Task 1: downloads + preprocesses CoNLL-2014
 │   └── test_sentences.csv    45 unseen test sentences (10 correct controls)
-└── results/                  created by evaluate.py
+├── results/                  created by evaluate.py
+└── screenshots/              application screenshots (see screenshots/README.md)
 ```
 
 ## 1. Installation
