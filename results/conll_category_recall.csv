@@ -1,29 +1,29 @@
 config,category,gold_edits,corrected,recall
-Rule-based,Article / determiner,203,2,0.0099
-Rule-based,Preposition,124,3,0.0242
-Rule-based,Pronoun,60,1,0.0167
-Rule-based,Singular / plural noun,126,8,0.0635
-Rule-based,Subject-verb agreement,73,28,0.3836
-Rule-based,Verb tense and aspect,85,0,0.0
-Rule-based,Word order,20,0,0.0
-T5 basic,Article / determiner,228,81,0.3553
-T5 basic,Preposition,148,51,0.3446
-T5 basic,Pronoun,64,11,0.1719
-T5 basic,Singular / plural noun,153,72,0.4706
-T5 basic,Subject-verb agreement,83,55,0.6627
-T5 basic,Verb tense and aspect,89,14,0.1573
-T5 basic,Word order,25,3,0.12
-T5 + gate,Article / determiner,208,37,0.1779
-T5 + gate,Preposition,130,25,0.1923
-T5 + gate,Pronoun,64,4,0.0625
-T5 + gate,Singular / plural noun,134,40,0.2985
-T5 + gate,Subject-verb agreement,72,33,0.4583
-T5 + gate,Verb tense and aspect,87,7,0.0805
-T5 + gate,Word order,23,0,0.0
-Hybrid,Article / determiner,211,38,0.1801
-Hybrid,Preposition,128,25,0.1953
-Hybrid,Pronoun,63,5,0.0794
-Hybrid,Singular / plural noun,135,43,0.3185
-Hybrid,Subject-verb agreement,77,44,0.5714
-Hybrid,Verb tense and aspect,85,6,0.0706
-Hybrid,Word order,23,0,0.0
+Rule-based,Article / determiner,230,2,0.0087
+Rule-based,Preposition,133,3,0.0226
+Rule-based,Pronoun,44,1,0.0227
+Rule-based,Singular / plural noun,91,8,0.0879
+Rule-based,Subject-verb agreement,69,28,0.4058
+Rule-based,Verb tense and aspect,109,0,0.0
+Rule-based,Word order,8,0,0.0
+T5 basic,Article / determiner,276,98,0.3551
+T5 basic,Preposition,145,49,0.3379
+T5 basic,Pronoun,42,5,0.119
+T5 basic,Singular / plural noun,114,70,0.614
+T5 basic,Subject-verb agreement,81,53,0.6543
+T5 basic,Verb tense and aspect,113,14,0.1239
+T5 basic,Word order,11,3,0.2727
+T5 + gate,Article / determiner,248,42,0.1694
+T5 + gate,Preposition,131,21,0.1603
+T5 + gate,Pronoun,42,2,0.0476
+T5 + gate,Singular / plural noun,99,40,0.404
+T5 + gate,Subject-verb agreement,70,34,0.4857
+T5 + gate,Verb tense and aspect,108,7,0.0648
+T5 + gate,Word order,9,0,0.0
+Hybrid,Article / determiner,250,43,0.172
+Hybrid,Preposition,131,21,0.1603
+Hybrid,Pronoun,42,3,0.0714
+Hybrid,Singular / plural noun,100,44,0.44
+Hybrid,Subject-verb agreement,71,39,0.5493
+Hybrid,Verb tense and aspect,107,7,0.0654
+Hybrid,Word order,9,0,0.0
