@@ -338,7 +338,9 @@ def main():
 
     # ---------------- CoNLL-2014: dev split for choosing the margin
     data = load_conll(args.conll_n)
-    dev, test = data[:DEV_SIZE], data[DEV_SIZE:]
+    # with a small --conll_n keep 40% for dev so the test split is never empty
+    dev_size = min(DEV_SIZE, int(len(data) * 0.4))
+    dev, test = data[:dev_size], data[dev_size:]
     print(f"CoNLL dev = {len(dev)}  test = {len(test)} sentences")
 
     t0 = time.time()
