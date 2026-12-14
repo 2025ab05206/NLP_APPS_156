@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grammar Error Detection and Correction</title>
+    <!-- relative paths so the app also works behind a Jupyter proxy (/proxy/5000/) -->
+    <link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+<header>
+    <h1>Grammar Error Detection &amp; Correction</h1>
+    <p class="subtitle">Hybrid NLP system: T5 Transformer + rule based checker + over-correction filter</p>
+</header>
+
+<main>
+    <!-- ================= INPUT ================= -->
+    <section class="card" id="input-section">
+        <label for="input-text" class="label">Enter English sentence(s) or a paragraph</label>
+        <textarea id="input-text" rows="6"
+                  placeholder="e.g. She go to college every day. They was playing cricket."></textarea>
+
+        <div class="controls">
+            <div class="mode-box">
+                <label for="mode">Correction mode:</label>
+                <select id="mode">
+                    <option value="hybrid" selected>Hybrid (T5 + rules + over-correction check)</option>
+                    <option value="t5">T5 model only</option>
+                    <option value="rule">Rule based only</option>
+                </select>
+            </div>
+            <div class="buttons">
+                <button id="sample-btn" class="btn secondary" type="button">Load sample</button>
+                <button id="clear-btn" class="btn secondary" type="button">Clear</button>
+                <button id="check-btn" class="btn primary" type="button">Check Grammar</button>
+            </div>
+        </div>
+        <p id="char-count" class="hint">0 / 5000 characters</p>
+        <div id="message" class="message hidden"></div>
+    </section>
+
+    <!-- ================= OUTPUT ================= -->
+    <section id="output-section" class="hidden">
+        <div class="card summary" id="summary"></div>
+
+        <div class="card">
+            <h2>Full text</h2>
+            <div class="compare">
+                <div>
+                    <h3>Original</h3>
+                    <div id="full-original" class="text-box original-box"></div>
+                </div>
+                <div>
+                    <h3>Corrected</h3>
+                    <div id="full-corrected" class="text-box corrected-box"></div>
+                </div>
+            </div>
+            <p class="legend">
+                <span class="del">incorrect</span> = error in the original &nbsp;
+                <span class="ins">corrected</span> = correction
+            </p>
+        </div>
+
+        <h2 class="section-title">Sentence-wise analysis</h2>
+        <div id="results"></div>
+    </section>
+</main>
+
+<footer>NLP Assignment &middot; Flask + HTML/CSS/JavaScript &middot; model: vennify/t5-base-grammar-correction</footer>
+
+<script src="static/script.js"></script>
+</body>
+</html>

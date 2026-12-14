@@ -1,0 +1,46 @@
+id,sentence,reference,category,is_control
+1,She go to college every day.,She goes to college every day.,Subject-verb agreement,0
+2,He have completed the assignment.,He has completed the assignment.,Subject-verb agreement,0
+3,They was playing cricket.,They were playing cricket.,Subject-verb agreement,0
+4,I am interested on NLP.,I am interested in NLP.,Preposition,0
+5,Each student have submitted the report.,Each student has submitted the report.,Subject-verb agreement,0
+6,The results of the experiment is significant.,The results of the experiment are significant.,Subject-verb agreement,0
+7,She discussed about the research proposal.,She discussed the research proposal.,Preposition,0
+8,He bought an university book.,He bought a university book.,Article / determiner,0
+9,I have seen him yesterday.,I saw him yesterday.,Verb tense and aspect,0
+10,The students completed their assignments.,The students completed their assignments.,Control,1
+11,My brother work in a bank near our house.,My brother works in a bank near our house.,Subject-verb agreement,0
+12,The list of items are on the desk.,The list of items is on the desk.,Subject-verb agreement,0
+13,The children is playing in the garden.,The children are playing in the garden.,Subject-verb agreement,0
+14,He don't like spicy food.,He doesn't like spicy food.,Subject-verb agreement,0
+15,Last year we visit Goa with our parents.,Last year we visited Goa with our parents.,Verb tense and aspect,0
+16,I am living here since 2015.,I have been living here since 2015.,Verb tense and aspect,0
+17,"When I reached home, my mother already cooked dinner.","When I reached home, my mother had already cooked dinner.",Verb tense and aspect,0
+18,She will submitted the form tomorrow.,She will submit the form tomorrow.,Verb tense and aspect,0
+19,She is a engineer at an hospital.,She is an engineer at a hospital.,Article / determiner,0
+20,I saw a elephant at the zoo.,I saw an elephant at the zoo.,Article / determiner,0
+21,He is best student in our class.,He is the best student in our class.,Article / determiner,0
+22,We reached to the station late.,We reached the station late.,Preposition,0
+23,She is good in mathematics.,She is good at mathematics.,Preposition,0
+24,The train will arrive on 5 p.m.,The train will arrive at 5 p.m.,Preposition,0
+25,The teacher gave the books to we.,The teacher gave the books to us.,Pronoun,0
+26,Me and my sister went to the market.,My sister and I went to the market.,Pronoun,0
+27,Every student must bring their own laptop and he must charge it.,Every student must bring their own laptop and they must charge it.,Pronoun,0
+28,I don't know where is the library.,I don't know where the library is.,Word order,0
+29,Can you tell me what time is it?,Can you tell me what time it is?,Word order,0
+30,She always is late for class.,She is always late for class.,Word order,0
+31,This books are very expensive.,These books are very expensive.,Singular / plural noun,0
+32,He has many friend in the city.,He has many friends in the city.,Singular / plural noun,0
+33,One of my friend lives in Pune.,One of my friends lives in Pune.,Singular / plural noun,0
+34,We need more informations about the course.,We need more information about the course.,Singular / plural noun,0
+35,There are three apple on the table.,There are three apples on the table.,Singular / plural noun,0
+36,She has lived in Chennai for ten years.,She has lived in Chennai for ten years.,Control,1
+37,"If I were you, I would accept the offer.","If I were you, I would accept the offer.",Control,1
+38,The committee has approved the new syllabus.,The committee has approved the new syllabus.,Control,1
+39,Neither the manager nor the employees were informed.,Neither the manager nor the employees were informed.,Control,1
+40,He is the best player in the team.,He is the best player in the team.,Control,1
+41,Everybody must bring his or her own laptop.,Everybody must bring his or her own laptop.,Control,1
+42,The meeting is on Monday at 10 a.m.,The meeting is on Monday at 10 a.m.,Control,1
+43,I have already finished my homework.,I have already finished my homework.,Control,1
+44,There are fewer students in the class today.,There are fewer students in the class today.,Control,1
+45,The data was collected from two hospitals in Hyderabad.,The data was collected from two hospitals in Hyderabad.,Control,1

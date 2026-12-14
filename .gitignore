@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+venv/
+.venv/
+.ipynb_checkpoints/
+data/conll14st-test-data/
+data/conll14st-test-data.tar.gz
