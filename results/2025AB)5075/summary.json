@@ -1,0 +1,113 @@
+{
+  "device": "CPU",
+  "gate_margin": 1.0,
+  "min_similarity": 0.5,
+  "conll_dev_sentences": 120,
+  "conll_test_sentences": 180,
+  "conll_time_sec": 552.4,
+  "test_set_time_sec": 14.1,
+  "test_set": [
+    {
+      "config": "Rule-based",
+      "TP": 23,
+      "FP": 1,
+      "FN": 17,
+      "precision": 0.9583,
+      "recall": 0.575,
+      "F0.5": 0.8456,
+      "GLEU": 0.7891,
+      "exact_match": 0.7333,
+      "overcorrection_rate": 0.0
+    },
+    {
+      "config": "T5 basic",
+      "TP": 27,
+      "FP": 2,
+      "FN": 13,
+      "precision": 0.931,
+      "recall": 0.675,
+      "F0.5": 0.8654,
+      "GLEU": 0.8594,
+      "exact_match": 0.7778,
+      "overcorrection_rate": 0.0
+    },
+    {
+      "config": "T5 + gate",
+      "TP": 21,
+      "FP": 0,
+      "FN": 19,
+      "precision": 1.0,
+      "recall": 0.525,
+      "F0.5": 0.8468,
+      "GLEU": 0.7737,
+      "exact_match": 0.6889,
+      "overcorrection_rate": 0.0
+    },
+    {
+      "config": "Hybrid",
+      "TP": 26,
+      "FP": 1,
+      "FN": 14,
+      "precision": 0.963,
+      "recall": 0.65,
+      "F0.5": 0.8784,
+      "GLEU": 0.8404,
+      "exact_match": 0.8,
+      "overcorrection_rate": 0.0
+    }
+  ],
+  "conll_test": [
+    {
+      "config": "Rule-based",
+      "TP": 6,
+      "FP": 15,
+      "FN": 353,
+      "precision": 0.2857,
+      "recall": 0.0167,
+      "F0.5": 0.0677,
+      "GLEU": 0.4715,
+      "exact_match": 0.2056,
+      "overcorrection_rate": 0.0,
+      "sentences_changed": 0.1
+    },
+    {
+      "config": "T5 basic",
+      "TP": 134,
+      "FP": 48,
+      "FN": 302,
+      "precision": 0.7363,
+      "recall": 0.3073,
+      "F0.5": 0.5756,
+      "GLEU": 0.5713,
+      "exact_match": 0.2556,
+      "overcorrection_rate": 0.2,
+      "sentences_changed": 0.6056
+    },
+    {
+      "config": "T5 + gate",
+      "TP": 71,
+      "FP": 18,
+      "FN": 332,
+      "precision": 0.7978,
+      "recall": 0.1762,
+      "F0.5": 0.4677,
+      "GLEU": 0.5268,
+      "exact_match": 0.2333,
+      "overcorrection_rate": 0.2,
+      "sentences_changed": 0.3944
+    },
+    {
+      "config": "Hybrid",
+      "TP": 73,
+      "FP": 34,
+      "FN": 330,
+      "precision": 0.6822,
+      "recall": 0.1811,
+      "F0.5": 0.4392,
+      "GLEU": 0.5266,
+      "exact_match": 0.2278,
+      "overcorrection_rate": 0.2,
+      "sentences_changed": 0.4278
+    }
+  ]
+}

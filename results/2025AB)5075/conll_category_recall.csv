@@ -1,0 +1,29 @@
+config,category,gold_edits,corrected,recall
+Rule-based,Article / determiner,52,1,0.0192
+Rule-based,Preposition,33,0,0.0
+Rule-based,Pronoun,8,0,0.0
+Rule-based,Singular / plural noun,15,1,0.0667
+Rule-based,Subject-verb agreement,13,4,0.3077
+Rule-based,Verb tense and aspect,18,0,0.0
+Rule-based,Word order,2,0,0.0
+T5 basic,Article / determiner,68,20,0.2941
+T5 basic,Preposition,43,18,0.4186
+T5 basic,Pronoun,10,2,0.2
+T5 basic,Singular / plural noun,17,11,0.6471
+T5 basic,Subject-verb agreement,16,15,0.9375
+T5 basic,Verb tense and aspect,20,6,0.3
+T5 basic,Word order,2,1,0.5
+T5 + gate,Article / determiner,58,8,0.1379
+T5 + gate,Preposition,36,6,0.1667
+T5 + gate,Pronoun,10,1,0.1
+T5 + gate,Singular / plural noun,15,6,0.4
+T5 + gate,Subject-verb agreement,15,9,0.6
+T5 + gate,Verb tense and aspect,18,4,0.2222
+T5 + gate,Word order,3,1,0.3333
+Hybrid,Article / determiner,58,8,0.1379
+Hybrid,Preposition,36,6,0.1667
+Hybrid,Pronoun,10,1,0.1
+Hybrid,Singular / plural noun,15,6,0.4
+Hybrid,Subject-verb agreement,15,11,0.7333
+Hybrid,Verb tense and aspect,18,4,0.2222
+Hybrid,Word order,3,1,0.3333
