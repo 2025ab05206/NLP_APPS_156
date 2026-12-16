@@ -188,6 +188,7 @@ checkBtn.addEventListener("click", checkGrammar);
 
 clearBtn.addEventListener("click", () => {
     inputBox.value = "";
+    inputBox.placeholder = "";
     charCount.textContent = `0 / ${MAX_CHARS} characters`;
     outputSection.classList.add("hidden");
     document.getElementById("results").innerHTML = "";
